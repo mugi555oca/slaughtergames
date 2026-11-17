@@ -346,3 +346,9 @@ iPhone: Push nur in der installierten App (iOS 16.4+).
 - Lifecounter-Höhe kommt aus JS (`--life-h` = visualViewport-Höhe), `.life-wrap` ist `position:fixed` – 100dvh war in der installierten Android-App zu hoch.
 - Lifecounter: „🏁 Match beenden“ (Spielstand-Menü und Zurück-Pfeil, sobald etwas gezählt wurde) – optional Ergebnis eintragen, löscht den lokalen Stand.
 - Terminfinder: Ersteller/Admin trägt für andere ein (Policy `votes_by_creator`); die Person bekommt „📝 X hat di eingetragen“.
+
+### Nachtrag 2026-11-17 – Server-Hänger
+- Gratis-Instanz (nano, 430 MB RAM) swappt stark (~30 GB/Tag) → DB stockt zeitweise 5–30 s, Seiten bleiben leer. Messen: `/customer/v1/privileged/metrics` (node_vmstat_pswpin/out, MemAvailable).
+- `sg-round-timers` läuft nur noch bei aktivem Rundentimer (Trigger `trg_rounds_timer_schedule` plant ein, `round_timers_check` plant sich selbst aus). `sg-cron-cleanup` löscht täglich alte Cron-Logs.
+- `js/supabase.js`: GET-Anfragen brechen nach 12 s ab und starten einmal neu.
+- Dauerhafte Lösung wäre mehr RAM (Supabase Pro + Micro-Compute).
