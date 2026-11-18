@@ -13,10 +13,10 @@ import { countdown, unlockAudio } from '/js/timer.js';
 const tid = new URLSearchParams(location.search).get('tournament');
 const m = await initShell({ tab: 'turniere', title: 'Weekly', back: '/tournament-app/dashboard.html' });
 // Weekly-Admin (App-Admin oder eingetragen in weekly_admins): darf im Weekly alles
-const [people, isWA0] = await Promise.all([
+const [people, isWA] = await Promise.all([
   loadPeople(),
   m.isAdmin ? true : m.user ? supabase.rpc('is_weekly_admin').then(r => r.data === true, () => false) : false,
-]); const isWA = isWA0 || location.hash === '#watest'; // TEMP
+]);
 
 let B = null;            // Bundle
 let viewRound = null;    // angezeigte Runde
