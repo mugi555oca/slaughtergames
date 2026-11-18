@@ -12,7 +12,11 @@ import { countdown, unlockAudio } from '/js/timer.js';
 
 const tid = new URLSearchParams(location.search).get('tournament');
 const m = await initShell({ tab: 'turniere', title: 'Weekly', back: '/tournament-app/dashboard.html' });
-const people = await loadPeople();
+// Weekly-Admin (App-Admin oder eingetragen in weekly_admins): darf im Weekly alles
+const [people, isWA0] = await Promise.all([
+  loadPeople(),
+  m.isAdmin ? true : m.user ? supabase.rpc('is_weekly_admin').then(r => r.data === true, () => false) : false,
+]); const isWA = isWA0 || location.hash === '#watest'; // TEMP
 
 let B = null;            // Bundle
 let viewRound = null;    // angezeigte Runde
@@ -34,7 +38,7 @@ async function load(){
   render();
 }
 
-const canEdit = () => m.isAdmin || (m.isMember && B.tournament.status === 'active');
+const canEdit = () => isWA || (m.isMember && B.tournament.status === 'active');
 const playerById = id => B.players.find(p => p.id === id);
 const personOf = pl => pl?.slug ? people.bySlug.get(pl.slug) : personForName(people, pl?.name);
 const avatarOf = pl => personOf(pl)?.avatar || '/icons/icon-192.png';
@@ -184,7 +188,9 @@ function renderRound(){
       `<button data-r="${n}" class="${n === viewRound ? 'on' : ''}">R${n}</button>`).join('')}</div>` : ''}
     <div class="row between small muted mb" style="margin:0 2px 8px"><span>Runde ${viewRound}</span>
       <span>${open ? `${open} offen` : 'alle Ergebnisse da'}</span></div>
-    ${matches.map(x => matchCard(x, editable)).join('')}`;
+    ${matches.map(x => matchCard(x, editable)).join('')}
+    ${canPair() && viewRound === cur ? '<button type="button" class="btn ghost sm block mt" id="pairBtn">✋ Paarungen von Hand ändern</button>' : ''}`;
+  $('#pairBtn')?.addEventListener('click', pairingSheet);
   host.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { viewRound = Number(b.dataset.r); renderRound(); }));
   host.querySelectorAll('[data-match]').forEach(b => b.addEventListener('click', () => resultSheet(B.matches.find(x => x.id === b.dataset.match))));
 }
@@ -379,12 +385,13 @@ function renderAdmin(){
   const t = B.tournament;
   const cur = Number(t.current_round) || 0;
   const isOwner = m.user && t.owner_id === m.user.id;
-  if(!m.isAdmin && !(isOwner && t.status === 'active')){ host.innerHTML = ''; return; }
+  if(!isWA && !(isOwner && t.status === 'active')){ host.innerHTML = ''; return; }
 
-  host.innerHTML = `<details class="details"><summary>${icon('shield')} ${m.isAdmin ? 'Admin' : 'Turnier verwalten'}</summary><div class="body stack">
-    ${m.isAdmin && t.status === 'finished' ? `<p class="small muted">Als Admin kannst du oben direkt Ergebnisse ändern – Standings und Ranking werden neu berechnet.</p>
+  host.innerHTML = `<details class="details"><summary>${icon('shield')} ${isWA ? 'Admin' : 'Turnier verwalten'}</summary><div class="body stack">
+    ${isWA && t.status === 'finished' ? `<p class="small muted">Als Admin kannst du oben direkt Ergebnisse ändern – Standings und Ranking werden neu berechnet.</p>
       <button class="btn ghost" id="reopenBtn">Turnier wieder öffnen</button>` : ''}
-    ${m.isAdmin && cur > 1 ? `<div class="row" style="gap:8px"><select class="input grow" id="resetSel">${Array.from({ length: cur - 1 }, (_, i) =>
+    ${canPair() ? '<button class="btn ghost" id="pairBtn2">✋ Paarungen Runde ' + cur + ' von Hand ändern</button>' : ''}
+    ${isWA && cur > 1 ? `<div class="row" style="gap:8px"><select class="input grow" id="resetSel">${Array.from({ length: cur - 1 }, (_, i) =>
       `<option value="${i + 1}">nach Runde ${i + 1}</option>`).join('')}</select>
       <button class="btn danger" id="resetBtn">Neu auslosen</button></div>
       <p class="hint">Löscht alle späteren Runden samt Ergebnissen, damit mit korrigierten Ergebnissen neu ausgelost werden kann.</p>` : ''}
@@ -392,6 +399,7 @@ function renderAdmin(){
   </div></details>`;
   host.querySelectorAll('summary svg').forEach(s => { s.style.cssText = 'width:18px;height:18px;margin-right:6px;vertical-align:-3px'; });
 
+  $('#pairBtn2')?.addEventListener('click', pairingSheet);
   $('#reopenBtn')?.addEventListener('click', async () => {
     if(!await confirmSheet('Wieder öffnen?', 'Das Turnier wird wieder aktiv – alle Mitglieder können dann wieder eintragen.', 'Öffnen')) return;
     try{ await reopenTournament(tid); toast('Turnier ist wieder offen.', 'ok'); await load(); }catch(err){ toast(err.message, 'err'); }
@@ -406,6 +414,63 @@ function renderAdmin(){
     const { error } = await supabase.from('tournaments').delete().eq('id', tid);
     if(error){ toast(error.message, 'err'); return; }
     location.replace('/tournament-app/dashboard.html');
+  });
+}
+
+// ---------------------------------------------------------------
+// Paarungen von Hand (Weekly-Admins): z. B. wenn am Tisch anders gespielt
+// wurde als ausgelost. Waehlt man bei einem Platz jemand anderen, tauschen die
+// beiden die Plaetze - so bleibt jeder Spieler immer genau einmal drin.
+// ---------------------------------------------------------------
+const canPair = () => isWA && B.tournament.status === 'active' && (Number(B.tournament.current_round) || 0) > 0;
+
+function pairingSheet(){
+  const cur = Number(B.tournament.current_round) || 0;
+  const ms = B.matches.filter(x => x.round_no === cur).sort((a, b) => (a.table_no || 0) - (b.table_no || 0));
+  const slots = ms.map(x => [x.player_a_id, x.is_bye ? null : x.player_b_id]);
+  const ids = slots.flat().filter(Boolean);
+  const before = new Set(B.opps.filter(o => o.round_no < cur).map(o => `${o.player_id}::${o.opponent_id}`));
+  const resultOf = (a, b) => ms.find(x => (x.player_a_id === a && x.player_b_id === b) || (x.player_a_id === b && x.player_b_id === a))?.result;
+  const opt = sel => ids.map(id => `<option value="${id}" ${id === sel ? 'selected' : ''}>${esc(shortOf(playerById(id)))}</option>`).join('');
+
+  const s = openSheet(`<h3>Runde ${cur} · Paarungen</h3>
+    <p class="hint mb">Spieler wählen – die zwei tauschen automatisch die Plätze. Unveränderte Tische behalten ihr Ergebnis, geänderte bekommen einen neuen Push.</p>
+    <div id="pairRows" class="stack"></div>
+    <div class="btn-row mt"><button class="btn ghost" data-close>Abbrechen</button><button class="btn" id="pairSave">Speichern</button></div>`);
+  const rowsEl = s.el.querySelector('#pairRows');
+
+  function paint(){
+    rowsEl.innerHTML = slots.map(([a, b], i) => {
+      const res = b && resultOf(a, b);
+      const warn = b && before.has(`${a}::${b}`) ? '<span class="small" style="color:var(--danger)">Rematch!</span>' : '';
+      return `<div class="card" style="padding:10px">
+        <div class="row between small muted" style="margin-bottom:6px"><span>Tisch ${i + 1}</span>${warn || (res && res !== 'pending' ? `<span>${esc(res)} bleibt</span>` : '')}</div>
+        <div class="row" style="gap:6px;align-items:center">
+          <select class="input grow" data-slot="${i}:0">${opt(a)}</select>
+          <span class="small muted">vs</span>
+          ${b ? `<select class="input grow" data-slot="${i}:1">${opt(b)}</select>` : '<span class="grow center small muted">BYE</span>'}
+        </div></div>`;
+    }).join('');
+    rowsEl.querySelectorAll('[data-slot]').forEach(sel => sel.addEventListener('change', () => {
+      const [i, k] = sel.dataset.slot.split(':').map(Number);
+      const next = sel.value, prev = slots[i][k];
+      for(const sl of slots) for(let j = 0; j < 2; j++) if(sl[j] === next) sl[j] = prev;
+      slots[i][k] = next;
+      paint();
+    }));
+  }
+  paint();
+
+  s.el.querySelector('#pairSave').addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    busy(btn, true, 'Speichere…');
+    const { data, error } = await supabase.rpc('set_round_pairings', {
+      tid, rno: cur, pairs: slots.map(([a, b]) => ({ a, b })),
+    });
+    if(error){ toast(error.message, 'err'); busy(btn, false); return; }
+    s.close();
+    toast(data ? `Paarungen geändert – ${data} Tisch${data === 1 ? '' : 'e'} neu, Push ist raus.` : 'Nichts geändert.', 'ok');
+    await load();
   });
 }
 

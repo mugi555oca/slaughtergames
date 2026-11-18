@@ -352,3 +352,9 @@ iPhone: Push nur in der installierten App (iOS 16.4+).
 - `sg-round-timers` läuft nur noch bei aktivem Rundentimer (Trigger `trg_rounds_timer_schedule` plant ein, `round_timers_check` plant sich selbst aus). `sg-cron-cleanup` löscht täglich alte Cron-Logs.
 - `js/supabase.js`: GET-Anfragen brechen nach 12 s ab und starten einmal neu.
 - Dauerhafte Lösung wäre mehr RAM (Supabase Pro + Micro-Compute).
+
+## Nachtrag 2026-11-18: Weekly-Admins + Paarungen von Hand
+- Tabelle `weekly_admins` (Frido, Raul, Vinc) + `is_weekly_admin()`: im Weekly dieselben Rechte wie der App-Admin (`can_edit_tournament`, Turnier aendern/loeschen), sonst nirgends. Neue Weekly-Admins: Zeile in `weekly_admins` (nur App-Admin darf schreiben).
+- `set_round_pairings(tid, rno, pairs)`: Weekly-Admins setzen die Paarungen der aktuellen Runde von Hand. Unveraenderte Tische behalten Ergebnis, geaenderte werden neu angelegt (Push), Gegner-Graph und had_bye werden neu abgeleitet.
+- UI: round.html, Button „Paarungen von Hand ändern“ unter der aktuellen Runde und im Admin-Bereich. Auswahl tauscht Plaetze, Rematches rot markiert.
+- Die Swiss-Auslosung ist deterministisch: „Neu auslosen“ ergibt bei gleichen Ergebnissen dieselben Paarungen.
