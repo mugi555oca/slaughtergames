@@ -8,7 +8,15 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../tournament-app/js/config.js'
 const TIMEOUT_MS = 12000;
 async function fetchWithRetry(input, init = {}){
   const method = (init.method || 'GET').toUpperCase();
-  if(method !== 'GET' || init.signal) return fetch(input, init);
+  if(init.signal) return fetch(input, init);
+  if(method !== 'GET'){
+    // Login-Erneuerung (Token) nicht ewig haengen lassen - auth-js versucht selbst neu
+    if(!String(input?.url || input).includes('/auth/v1/token')) return fetch(input, init);
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 15000);
+    try{ return await fetch(input, { ...init, signal: ctl.signal }); }
+    finally{ clearTimeout(t); }
+  }
   for(let attempt = 0; ; attempt++){
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);

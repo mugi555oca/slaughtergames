@@ -22,8 +22,34 @@ function reportError(message, stack){
     version: (() => { try{ return localStorage.getItem('sg-version'); }catch{ return null; } })(),
   }).then(() => {}, () => {});
 }
-window.addEventListener('error', e => reportError(e.message, e.error?.stack || `${e.filename}:${e.lineno}`));
-window.addEventListener('unhandledrejection', e => reportError(e.reason?.message || e.reason, e.reason?.stack));
+// Supabase-Fehler sind keine Error-Objekte ("Uncaught #<Object>") - Text rausholen
+const errText = r => r?.message ? [r.code, r.message, r.details].filter(Boolean).join(' · ') : r;
+window.addEventListener('error', e => { reportError(errText(e.error) || e.message, e.error?.stack || `${e.filename}:${e.lineno}`); netFail(e.error); });
+window.addEventListener('unhandledrejection', e => { reportError(errText(e.reason), e.reason?.stack); netFail(e.reason); });
+
+// Haengt der Gratis-Server, bricht das Laden ab und die Seite bliebe leer.
+// Dann: Hinweis zeigen und bis zu zweimal von selbst neu laden.
+const RETRY_KEY = 'sg-netretry';
+function netFail(r){
+  const msg = String(r?.message || r || '');
+  const isNet = /fetch|load failed|abort|network|timeout|timed out|upstream|gateway|503|504|520|522|PGRST00/i.test(msg) || (r && typeof r === 'object' && 'details' in r && 'hint' in r);
+  if(!isNet || document.getElementById('netFail')) return;
+  let n = 0;
+  try{ n = Number(sessionStorage.getItem(RETRY_KEY) || 0); }catch{}
+  const auto = n < 2;
+  const box = document.createElement('div');
+  box.id = 'netFail';
+  box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2a1414;border:1px solid #7a2a2a;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+  box.innerHTML = `<span style="flex:1">🐢 Der Server hängt grad.${auto ? ' Lade gleich neu…' : " Probier's in a paar Sekunden nochmal."}</span><button type="button" style="background:#c62828;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:700">Neu laden</button>`;
+  box.querySelector('button').addEventListener('click', () => location.reload());
+  (document.body || document.documentElement).appendChild(box);
+  if(auto){
+    try{ sessionStorage.setItem(RETRY_KEY, String(n + 1)); }catch{}
+    setTimeout(() => location.reload(), 3500);
+  }
+}
+// Seite lief 20 s ohne Haenger -> Zaehler zuruecksetzen
+setTimeout(() => { if(!document.getElementById('netFail')){ try{ sessionStorage.removeItem(RETRY_KEY); }catch{} } }, 20000);
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
