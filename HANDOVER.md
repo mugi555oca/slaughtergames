@@ -358,3 +358,9 @@ iPhone: Push nur in der installierten App (iOS 16.4+).
 - `set_round_pairings(tid, rno, pairs)`: Weekly-Admins setzen die Paarungen der aktuellen Runde von Hand. Unveraenderte Tische behalten Ergebnis, geaenderte werden neu angelegt (Push), Gegner-Graph und had_bye werden neu abgeleitet.
 - UI: round.html, Button „Paarungen von Hand ändern“ unter der aktuellen Runde und im Admin-Bereich. Auswahl tauscht Plaetze, Rematches rot markiert.
 - Die Swiss-Auslosung ist deterministisch: „Neu auslosen“ ergibt bei gleichen Ergebnissen dieselben Paarungen.
+
+## Nachtrag 2026-11-27: Backend auf eigenem VPS
+- Supabase läuft self-hosted auf dem Crypto-Schaden-VPS unter `https://api.slaughtergames.at` (Details, Admin-Zugriff, Backup und Rückfall in `MIGRATION_VPS.md`).
+- `supabase db query --linked` trifft nur noch die alte, schreibgeschützte Cloud. SQL auf dem VPS: `ssh crypto-schaden-vps "sudo docker exec -it supabase-db psql -U supabase_admin -d postgres"`.
+- Neue Migrationen: Datei per scp hochladen, `docker cp` in den Container, mit `psql -f` ausführen.
+- Functions: Code nach `/srv/slaughtergames-supabase/volumes/functions/<name>/`, dann `docker compose up -d functions`.

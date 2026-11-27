@@ -105,7 +105,7 @@ eigenes Docker-Netz, eigene Ports nur auf 127.0.0.1, nichts am CMS ändern.
       ohne studio/supavisor/imgproxy, Speichergrenzen, Gateway nur `127.0.0.1:8100`).
       Secrets in `.env` (chmod 600), inkl. VAPID + PUSH_HOOK_SECRET aus der Cloud.
       RAM gesamt ~1,1 GB.
-- [ ] 3. Apache/SSL – wartet auf DNS `api.slaughtergames.at`.
+- [x] 3. Apache: `/etc/apache2/sites-available/slaughtergames-api.conf` (HTTP→HTTPS, WebSocket, Proxy auf 8100), `proxy_wstunnel` aktiviert, certbot-Zertifikat (Renew-Dry-Run ok).
 - [x] 4. Daten: Rollen, Schema, Daten (auth/public/storage) eingespielt;
       `auth.custom_oauth_providers` hatte 2 neuere Spalten (leer) → entfernt.
       Vault neu (`push_hook_url` = `http://kong:8000/functions/v1/push`), cron-Jobs neu,
@@ -124,10 +124,18 @@ Admin-Zugriff danach: `ssh crypto-schaden-vps`, dann
 Studio bei Bedarf: `sudo docker compose --profile studio up -d studio` +
 `ssh -L 3100:127.0.0.1:3100 crypto-schaden-vps` → http://localhost:3100.
 
+## Umgeschaltet 2026-11-27
+
+- Cloud schreibgeschützt (`revoke insert, update, delete, truncate` auf public für anon/authenticated + `storage.objects`).
+- Finaler Daten-Dump eingespielt (Tabellen geleert, Trigger aus), alle 662 Dateien neu synchronisiert.
+- `config.js` + preconnects → `https://api.slaughtergames.at`, live seit Commit `3a1f85f`.
+- Backup: `/etc/cron.d/slaughtergames-backup` 03:30 → `/srv/slaughtergames-backups` (DB täglich 14 Tage, Fotos sonntags 21 Tage), Log `/var/log/slaughtergames-backup.log`.
+- Offen: Cloud nach 1 Woche (ab 04.12.) pausieren/löschen – Entscheidung Mugi. Backups wöchentlich auf eigenen Rechner ziehen.
+
 ## Rückfall
 
 Bis Schritt 5 läuft alles weiter auf der Cloud – jederzeit abbrechbar.
-Nach Schritt 5: `config.js` zurück auf Cloud-URL + Cloud wieder beschreibbar
+Nach Schritt 5: `config.js` zurück auf Cloud-URL + Cloud wieder beschreibbar (`grant all on all tables in schema public to anon, authenticated; grant insert, update, delete on storage.objects to anon, authenticated;`)
 (Änderungen seit Umschalten gehen dann verloren bzw. müssen per Dump zurück).
 
 ## Aufwand
