@@ -143,7 +143,6 @@ Nach Schritt 5: `config.js` zurück auf Cloud-URL + Cloud wieder beschreibbar (`
 Schritt 1–4: ein Nachmittag ohne Ausfall. Schritt 5: 15 min. Du musst nur
 DNS setzen, OKs geben und den Termin wählen.
 
-## Nebenbefund
+## Nebenbefund (korrigiert)
 
-Für das CMS selbst ist auf dem VPS kein Backup-Cronjob zu sehen (nur certbot).
-Falls das nicht anderswo läuft: lohnt sich, gleich mit einzurichten.
+Das CMS hat doch ein Backup: systemd-Timer `crypto-schaden-backup` (nächtlich, DB + Uploads, Prüfsummen) und einen monatlichen Restore-Test. Ich hatte zuerst nur cron angeschaut. Eine Aufbewahrungsgrenze gibt es aber nicht: `data/production/backups` hat schon 12 GB (192 DB-Dumps seit 14.08.) und wächst pro Nacht um ~160 MB. Kopie auf den PC: `C:\Users\Mugi\Backups\crypto-schaden-cms\backup-holen.cmd`.
