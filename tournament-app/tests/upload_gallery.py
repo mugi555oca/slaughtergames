@@ -9,7 +9,7 @@ import io, os, sys, urllib.request
 from PIL import Image, ImageOps
 
 key = os.environ['SUPABASE_SERVICE_ROLE_KEY']
-URL = 'https://shzyksgqawknysbvhlwn.supabase.co/storage/v1/object/gallery/'
+URL = 'https://api.slaughtergames.at/storage/v1/object/gallery/'
 root = sys.argv[1]
 
 def up(path, data):

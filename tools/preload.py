@@ -54,7 +54,7 @@ for dirpath, _, files in os.walk(ROOT):
         uses_sb = '/js/supabase.js' in mods
         lines = ['  <!-- preload:start (tools/preload.py) -->']
         if uses_sb:
-            lines.append('  <link rel="preconnect" href="https://shzyksgqawknysbvhlwn.supabase.co" crossorigin>')
+            lines.append('  <link rel="preconnect" href="https://api.slaughtergames.at" crossorigin>')
             lines.append('  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>')
         lines += [f'  <link rel="modulepreload" href="{m}">' for m in sorted(mods)]
         if uses_sb:
