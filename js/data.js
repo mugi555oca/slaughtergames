@@ -34,7 +34,7 @@ export const NEXT_EVENT = {
            'klaus','jakob','stehno','tomlitisch'],
   wobblers: [],                          // Slugs mit Hinweis "Wackelkandidat"
   waiting: ['milos','benesch','fly'],    // Slugs, Reihenfolge = Nachrueck-Reihenfolge
-  subs: ['milos','fly'],                 // Slugs mit Hinweis "Ersatzkandidat"
+  subs: ['milos','benesch','fly'],                 // Slugs mit Hinweis "Ersatzkandidat"
   // Leute ohne Account: Anzeige ohne Profil-Link
   guests: { benesch: { name: 'Alex Benesch' }, fly: { name: 'Fly', real: 'Florian' } },
 };
