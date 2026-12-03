@@ -132,6 +132,19 @@ Studio bei Bedarf: `sudo docker compose --profile studio up -d studio` +
 - Backup: `/etc/cron.d/slaughtergames-backup` 03:30 → `/srv/slaughtergames-backups` (DB täglich 14 Tage, Fotos sonntags 21 Tage), Log `/var/log/slaughtergames-backup.log`.
 - Offen: Cloud nach 1 Woche (ab 04.12.) pausieren/löschen – Entscheidung Mugi. Backups wöchentlich auf eigenen Rechner ziehen.
 
+## Nachtrag 2026-12-03: fehlende Storage-Regeln
+
+Profilbild-Upload scheiterte mit „new row violates row-level security policy“.
+Ursache: Der Schema-Dump (`supabase db dump`) lässt die Plattform-Schemas
+(`auth`, `storage`, `realtime`, `cron`, `vault`, …) aus – **auch eigene Objekte
+darin**. Gefehlt haben die 14 Policies auf `storage.objects` (Buckets avatars,
+blog, chat, gallery) und der Trigger `on_auth_user_created_profile` auf
+`auth.users`. Aus der Cloud übernommen, getestet (Upload eigener Ordner ok,
+fremder Ordner abgelehnt, Löschen ok, Profil per Trigger angelegt).
+Realtime-Publikation und Funktionen in den System-Schemas verglichen: identisch.
+Lehre für künftige Umzüge: Policies/Trigger auf Plattform-Schemas extra
+exportieren (`pg_policies`, `pg_trigger` nach Schema filtern).
+
 ## Rückfall
 
 Bis Schritt 5 läuft alles weiter auf der Cloud – jederzeit abbrechbar.
