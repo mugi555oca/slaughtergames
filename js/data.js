@@ -36,7 +36,7 @@ export const NEXT_EVENT = {
   waiting: ['milos','benesch','fly'],    // Slugs, Reihenfolge = Nachrueck-Reihenfolge
   subs: ['milos','benesch','fly'],                 // Slugs mit Hinweis "Ersatzkandidat"
   // Leute ohne Account: Anzeige ohne Profil-Link
-  guests: { benesch: { name: 'Alex Benesch' }, fly: { name: 'Fly', real: 'Florian' } },
+  guests: {},                            // z. B. { slug: { name: 'Vorname Nachname', real: 'Rufname' } }
 };
 
 export const GRAND_SLAUGHTERER = { slug: 'david', year: 2026, sub: 'Sieger Slaughter Games 6' };
