@@ -28,9 +28,13 @@ export const NEXT_EVENT = {
   dateTo: '2027-05-17',
   dateLabel: 'Do 13. – Mo 17. Mai 2027',
   roster: ['david','simon','hansi','vinc','heber','fabi','osti','felix','marc','burni',
-           'frido','silvio','ivo','maugi555-gmail','leo','niki','wenzl','raul','luki','paul'],
-  wobblers: ['wenzl'],
-  waiting: ['klaus', 'tomlitisch'],      // Slugs, Reihenfolge = Nachrueck-Reihenfolge
+           'frido','silvio','ivo','maugi555-gmail','leo','niki','wenzl','raul','luki','paul',
+           'klaus','jakob','stehno','tomlitisch'],
+  wobblers: [],                          // Slugs mit Hinweis "Wackelkandidat"
+  waiting: ['milos','benesch','fly'],    // Slugs, Reihenfolge = Nachrueck-Reihenfolge
+  subs: ['milos','fly'],                 // Slugs mit Hinweis "Ersatzkandidat"
+  // Leute ohne Account: Anzeige ohne Profil-Link
+  guests: { benesch: { name: 'Alex Benesch' }, fly: { name: 'Fly', real: 'Florian' } },
 };
 
 export const GRAND_SLAUGHTERER = { slug: 'david', year: 2026, sub: 'Sieger Slaughter Games 6' };

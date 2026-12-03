@@ -1,6 +1,6 @@
 // Event-Seite einer Slaughter Games Ausgabe (turnier.html?sg=N).
 // Ergebnisse sind oeffentlich, Fotos nur fuer eingeloggte Mitglieder.
-import { initShell, $, esc, loadPeople, lockHtml, icon } from './app.js';
+import { initShell, $, esc, loadPeople, lockHtml, icon, initialsAvatar } from './app.js';
 import { loadTournaments, sgLogo, AXES, NEXT_EVENT, MAPS } from './data.js';
 import { listPhotos, signUrls, gridHtml, openLightbox } from './gallery.js';
 
@@ -38,18 +38,28 @@ if(isNext){
     <div class="stat"><b>${NEXT_EVENT.roster.length}</b><span>Spieler</span></div>
     <div class="stat"><b>${NEXT_EVENT.waiting.length}</b><span>Warteliste</span></div>`;
   $('#tRankTitle').textContent = 'Startfeld';
-  $('#tRanking').innerHTML = NEXT_EVENT.roster.map(slug => {
-    const p = person(slug);
-    return `<a class="rank-row" href="/player-profile.html?slug=${encodeURIComponent(slug)}">
-      <img class="avatar sm" src="${esc(p?.avatar)}" alt="" loading="lazy">
-      <span class="who"><span class="title">${esc(p?.name || slug)}</span>
-      ${NEXT_EVENT.wobblers.includes(slug) ? '<span class="wobbler">Wackelkandidat</span>' : ''}</span></a>`;
+  // Startfeld + Warteliste. Gaeste ohne Account bekommen Initialen und keinen Profil-Link.
+  const who = slug => {
+    const gst = NEXT_EVENT.guests?.[slug];
+    const p = gst ? null : person(slug);
+    const name = gst?.name || p?.name || slug, real = gst ? (gst.real || '') : (p?.real || '');
+    return { name, real, avatar: p?.avatar || initialsAvatar(real || name),
+      open: p ? `a class="rank-row" href="/player-profile.html?slug=${encodeURIComponent(slug)}"` : 'div class="rank-row"',
+      close: p ? 'a' : 'div' };
+  };
+  const tag = slug => (NEXT_EVENT.wobblers.includes(slug) ? '<span class="wobbler">Wackelkandidat</span>' : '')
+    + (NEXT_EVENT.subs?.includes(slug) ? '<span class="wobbler">Ersatzkandidat</span>' : '');
+  $('#tRanking').innerHTML = NEXT_EVENT.roster.map((slug, i) => {
+    const w = who(slug);
+    return `<${w.open}><span class="rank-no">${i + 1}</span>
+      <img class="avatar sm" src="${esc(w.avatar)}" alt="" loading="lazy">
+      <span class="who"><span class="title">${esc(w.name)}</span>${tag(slug)}</span></${w.close}>`;
   }).join('') + `<div class="rank-row" style="background:var(--bg-2)"><span class="who"><span class="sub" style="font-weight:700;letter-spacing:.1em;text-transform:uppercase">⏳ Waiting Room</span></span></div>`
     + NEXT_EVENT.waiting.map((slug, i) => {
-      const p = person(slug);
-      return `<a class="rank-row" href="/player-profile.html?slug=${encodeURIComponent(slug)}"><span class="rank-no">${i + 1}</span>
-        <img class="avatar sm" src="${esc(p?.avatar)}" alt="" loading="lazy">
-        <span class="who"><span class="title">${esc(p?.name || slug)}</span><span class="sub">${esc(p?.real || '')}</span></span></a>`;
+      const w = who(slug);
+      return `<${w.open}><span class="rank-no">${NEXT_EVENT.roster.length + i + 1}</span>
+        <img class="avatar sm" src="${esc(w.avatar)}" alt="" loading="lazy">
+        <span class="who"><span class="title">${esc(w.name)}</span><span class="sub">${esc(w.real)}</span>${tag(slug)}</span></${w.close}>`;
     }).join('');
 } else if(g){
   document.title = `${g.title} (${g.year}) – Slaughter Games`;
