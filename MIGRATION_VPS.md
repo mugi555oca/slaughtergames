@@ -159,3 +159,5 @@ DNS setzen, OKs geben und den Termin wählen.
 ## Nebenbefund (korrigiert)
 
 Das CMS hat doch ein Backup: systemd-Timer `crypto-schaden-backup` (nächtlich, DB + Uploads, Prüfsummen) und einen monatlichen Restore-Test. Ich hatte zuerst nur cron angeschaut. Eine Aufbewahrungsgrenze gibt es aber nicht: `data/production/backups` hat schon 12 GB (192 DB-Dumps seit 14.08.) und wächst pro Nacht um ~160 MB. Kopie auf den PC: `C:\Users\Mugi\Backups\crypto-schaden-cms\backup-holen.cmd`.
+
+Seit 2026-12-03 räumt `/etc/cron.d/cms-backup-retention` (04:15) auf. Das Skript `/usr/local/sbin/cms-backup-retention` löscht nur nächtliche Sets (`cms-/uploads-/SHA256SUMS-<JJJJMMTTThhmmssZ>`), die älter als 30 Tage sind. Benannte Sicherungen wie `pre-release-*` oder `incident-*` und die Unterordner bleiben. Wenn weniger als 7 jüngere Sets da sind, löscht es nichts. Mit `-n` zeigt es nur an, was es löschen würde. Log: `/var/log/cms-backup-retention.log`. Beim ersten Lauf wurden 88 Sets (4,2 GB) gelöscht, danach waren es 9,1 GB, vor allem 60 `pre-release`-Sets.
