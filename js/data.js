@@ -19,7 +19,7 @@ export const MAPS = {
   6: 'https://maps.app.goo.gl/ngzS96D7Uz8aJMJVA',
 };
 
-export const sgLogo = sg => sg <= 6 ? `/Logos_x/SG_Logo_${sg}.png` : '/icons/logo-160.webp';
+export const sgLogo = sg => sg <= 7 ? `/Logos_x/SG_Logo_${sg}.png` : '/icons/logo-160.webp';
 
 export const NEXT_EVENT = {
   sg: 7,
@@ -27,6 +27,8 @@ export const NEXT_EVENT = {
   dateFrom: '2027-05-13',
   dateTo: '2027-05-17',
   dateLabel: 'Do 13. – Mo 17. Mai 2027',
+  location: 'Chata Polka, Horní Vltavice (Tschechien)',
+  locationUrl: 'https://www.booking.com/hotel/cz/chata-polka.de.html',
   roster: ['david','simon','hansi','vinc','heber','fabi','osti','felix','marc','burni',
            'frido','silvio','ivo','maugi555-gmail','leo','niki','wenzl','raul','luki','paul',
            'klaus','jakob','stehno','tomlitisch'],

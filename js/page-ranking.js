@@ -58,8 +58,10 @@ const ev = [...tournaments].sort((a, b) => b.sg - a.sg);
 $('#events').innerHTML = `
   <a class="event-card next" href="/turnier.html?sg=${NEXT_EVENT.sg}">
     <span class="chip gold" style="align-self:flex-start">Coming up</span>
+    <img class="logo" src="${sgLogo(NEXT_EVENT.sg)}" alt="" loading="lazy">
     <div class="t display" style="font-size:24px;font-weight:400">${esc(NEXT_EVENT.title)}</div>
     <div class="s">${esc(NEXT_EVENT.dateLabel)} · ${NEXT_EVENT.roster.length} Spieler</div>
+    ${NEXT_EVENT.location ? `<div class="s">${esc(NEXT_EVENT.location)}</div>` : ''}
   </a>` + ev.map(t => {
   const w = person(t.ranking[0]?.slug);
   return `<a class="event-card" href="/turnier.html?sg=${t.sg}">

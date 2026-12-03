@@ -28,6 +28,15 @@ $('#tSwitch .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 $('#tLogo').src = sgLogo(sg);
 $('#tGalleryLink').href = `/galerie.html?album=sg${sg}`;
 
+// Location-Karte unter den Kennzahlen, optional mit Link (Karte oder Unterkunft).
+function locationCard(name, url, linkLabel){
+  $('#tFacts').insertAdjacentHTML('afterend', `<a class="card row mt" ${url ? `href="${esc(url)}" target="_blank" rel="noopener"` : ''} style="gap:12px">
+      <span style="width:42px;height:42px;border-radius:12px;background:rgba(214,42,42,.15);display:grid;place-items:center;flex:0 0 auto;color:var(--blood-2)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+      <span class="grow"><span class="small muted" style="display:block">Location</span><b>${esc(name || 'Location')}</b></span>
+      ${url ? `<span class="small" style="color:var(--blood-2);font-weight:700">${linkLabel}</span>` : ''}</a>`);
+}
+
 if(isNext){
   document.title = `${NEXT_EVENT.title} – Slaughter Games`;
   $('#tTitle').textContent = NEXT_EVENT.title;
@@ -37,6 +46,7 @@ if(isNext){
     <div class="stat"><b>${days}</b><span>Tage noch</span></div>
     <div class="stat"><b>${NEXT_EVENT.roster.length}</b><span>Spieler</span></div>
     <div class="stat"><b>${NEXT_EVENT.waiting.length}</b><span>Warteliste</span></div>`;
+  if(NEXT_EVENT.location) locationCard(NEXT_EVENT.location, NEXT_EVENT.locationUrl, 'Unterkunft ↗');
   $('#tRankTitle').textContent = 'Startfeld';
   // Startfeld + Warteliste. Gaeste ohne Account bekommen Initialen und keinen Profil-Link.
   const who = slug => {
@@ -72,13 +82,7 @@ if(isNext){
     <a class="stat" href="/player-profile.html?slug=${encodeURIComponent(g.ranking[0]?.slug || '')}">
       <img class="avatar xs" src="${esc(w?.avatar)}" alt="" style="margin:0 auto 4px;width:28px;height:28px">
       <span>Sieger</span></a>`;
-  if(g.location || MAPS[g.sg]){
-    $('#tFacts').insertAdjacentHTML('afterend', `<a class="card row mt" ${MAPS[g.sg] ? `href="${MAPS[g.sg]}" target="_blank" rel="noopener"` : ''} style="gap:12px">
-      <span style="width:42px;height:42px;border-radius:12px;background:rgba(214,42,42,.15);display:grid;place-items:center;flex:0 0 auto;color:var(--blood-2)">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
-      <span class="grow"><span class="small muted" style="display:block">Location</span><b>${esc(g.location || 'Location')}</b></span>
-      ${MAPS[g.sg] ? '<span class="small" style="color:var(--blood-2);font-weight:700">Karte ↗</span>' : ''}</a>`);
-  }
+  if(g.location || MAPS[g.sg]) locationCard(g.location, MAPS[g.sg], 'Karte ↗');
   $('#tRanking').innerHTML = g.ranking.map(r => {
     const p = person(r.slug);
     const axe = r.axe ? `<img src="${AXES[r.axe].img}" alt="${AXES[r.axe].label}" title="${AXES[r.axe].label}" style="width:24px;height:24px;object-fit:contain">` : '';
