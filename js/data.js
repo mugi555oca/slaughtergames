@@ -31,10 +31,10 @@ export const NEXT_EVENT = {
   locationUrl: 'https://www.booking.com/hotel/cz/chata-polka.de.html',
   roster: ['david','simon','hansi','vinc','heber','fabi','osti','felix','marc','burni',
            'frido','silvio','ivo','maugi555-gmail','leo','niki','wenzl','raul','luki','paul',
-           'klaus','jakob','stehno','tomlitisch'],
+           'klaus','jakob','stehno','milos'],   // tomlitisch abgesagt 09.12.2026, milos nachgerueckt
   wobblers: [],                          // Slugs mit Hinweis "Wackelkandidat"
-  waiting: ['milos','benesch','fly'],    // Slugs, Reihenfolge = Nachrueck-Reihenfolge
-  subs: ['milos','benesch','fly'],                 // Slugs mit Hinweis "Ersatzkandidat"
+  waiting: ['benesch','fly'],            // Slugs, Reihenfolge = Nachrueck-Reihenfolge
+  subs: ['benesch','fly'],               // Slugs mit Hinweis "Ersatzkandidat"
   // Leute ohne Account: Anzeige ohne Profil-Link
   guests: {},                            // z. B. { slug: { name: 'Vorname Nachname', real: 'Rufname' } }
 };
